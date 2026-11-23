@@ -103,7 +103,7 @@
         @media (max-width: 380px) { body { padding: 64px 9px 9px; } .welcome-copy, .registration-panel { padding-right: 18px; padding-left: 18px; } .fact + .fact { padding-left: 9px; } .fact strong { font-size: 15px; } .fact span { font-size: 10px; } .how-it-works { column-gap: 9px; font-size: 10px; } }
         @media (max-height: 700px) and (min-width: 701px) { body { place-items: start center; padding-top: 86px; } .welcome-copy, .registration-panel { padding-top: 28px; padding-bottom: 28px; } #quiz-screen, #setup-screen, #result-screen { padding-top: 24px; padding-bottom: 24px; } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
-        #leaderboard-screen::before { display: block; max-width: 800px; margin: 0 auto 8px; color: #929bad; content: "Updated live · highest scores first, faster time breaks ties"; font-size: 11px; }
+        #leaderboard-screen::before { display: block; max-width: 800px; margin: 0 auto 8px; color: #929bad; content: "Updated live · current quiz scores only; faster time breaks ties"; font-size: 11px; }
         @media (max-width: 700px) { body { padding-top: 72px; padding-bottom: 16px; } #header { height: 62px; padding: 5px 14px; } #header #fore-logo { height: 58px; max-width: 38vw; } #header #sig-logo { height: 48px; } #leaderboard-screen::before { padding: 0 8px; } }
         @media (max-width: 380px) { body { padding-top: 66px; } #header #fore-logo { height: 52px; } #header #sig-logo { height: 43px; } }
     </style>
@@ -169,7 +169,7 @@
         </main>
 
         <details id="leaderboard-disclosure" class="leaderboard-disclosure">
-            <summary>View leaderboard · Top 10</summary>
+            <summary>View current quiz leaderboard · Top 10</summary>
             <section id="leaderboard-screen" aria-label="Top 10 rankings">
                 <ol id="leaderboard-list" aria-live="polite" aria-label="Top 10 participant scores"><li class="leaderboard-status">Loading rankings…</li></ol>
             </section>

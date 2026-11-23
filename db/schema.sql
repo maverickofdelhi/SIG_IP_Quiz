@@ -26,7 +26,19 @@ CREATE TABLE IF NOT EXISTS attempts (
   deadline_at TIMESTAMPTZ,
   session_token TEXT,
   question_ids JSONB,
-  progress JSONB
+  progress JSONB,
+  quiz_id TEXT NOT NULL DEFAULT 'quiz-1'
+);
+
+CREATE TABLE IF NOT EXISTS quiz_results (
+  quiz_id TEXT NOT NULL,
+  roll TEXT NOT NULL,
+  name TEXT NOT NULL,
+  score INT NOT NULL,
+  total INT NOT NULL,
+  time_seconds BIGINT NOT NULL DEFAULT 0,
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (quiz_id, roll)
 );
 
 CREATE TABLE IF NOT EXISTS cumulative_scores (
@@ -47,6 +59,7 @@ ALTER TABLE attempts ADD COLUMN IF NOT EXISTS deadline_at TIMESTAMPTZ;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS session_token TEXT;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS question_ids JSONB;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS progress JSONB;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS quiz_id TEXT NOT NULL DEFAULT 'quiz-1';
 
 CREATE INDEX IF NOT EXISTS attempts_submitted_at_idx ON attempts (submitted_at);
 CREATE INDEX IF NOT EXISTS attempts_status_idx ON attempts (status);

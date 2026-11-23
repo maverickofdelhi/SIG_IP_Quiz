@@ -17,6 +17,7 @@ const COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const CACHE_REFRESH_MS = 5 * 60 * 1000;
 const QUESTION_SECONDS = 30;
 const QUIZ_SIZE = 10;
+const QUIZ_ID = String(process.env.QUIZ_ID || "").trim() || "quiz-2";
 const ALREADY_ATTEMPTED =
   "This roll number has already attempted the quiz. You can try again after 24 hours.";
 const ROLL_TWO_DIGIT_PREFIXES = ["20", "19", "34", "35"];
@@ -296,22 +297,15 @@ async function seedQuestionsIfEmpty() {
   }
 }
 
-async function seedCumulativeScoresFromExistingAttempts() {
+async function seedQuizResultsFromExistingAttempts() {
   await pool.query(
-    `INSERT INTO cumulative_scores
-       (roll, name, total_score, total_time_seconds, quizzes_completed, last_quiz_at, updated_at)
-     SELECT ${ROLL_CANONICAL_SQL},
-            COALESCE((ARRAY_AGG(name ORDER BY submitted_at DESC))[1], 'Student'),
-            SUM(score)::bigint,
-            SUM(COALESCE(NULLIF(regexp_replace(time_taken, '[^0-9]', '', 'g'), '')::bigint, 0))::bigint,
-            COUNT(*)::int,
-            MAX(submitted_at),
-            NOW()
+    `INSERT INTO quiz_results (quiz_id, roll, name, score, total, time_seconds, submitted_at)
+     SELECT quiz_id, ${ROLL_CANONICAL_SQL}, COALESCE(name, 'Student'), score, total,
+            COALESCE(NULLIF(regexp_replace(time_taken, '[^0-9]', '', 'g'), '')::bigint, 0),
+            submitted_at
      FROM attempts
      WHERE status = 'submitted' AND score IS NOT NULL
-     GROUP BY ${ROLL_CANONICAL_SQL}
-    ON CONFLICT (roll) DO UPDATE SET
-      total_time_seconds = EXCLUDED.total_time_seconds`
+     ON CONFLICT (quiz_id, roll) DO NOTHING`
   );
 }
 
@@ -328,7 +322,7 @@ async function refreshQuestionCache() {
 
 async function findAttemptsByRoll(normalized) {
   const { rows } = await pool.query(
-    `SELECT id, roll, name, score, total, time_taken, submitted_at, answers,
+    `SELECT id, roll, name, score, total, time_taken, submitted_at, answers, quiz_id,
             status, started_at, deadline_at, session_token, question_ids, progress
      FROM attempts
      WHERE ${ROLL_CANONICAL_SQL} = $1
@@ -499,7 +493,7 @@ async function finalizeAttempt(row, answers, name) {
            submitted_at = NOW(),
            progress = $7::jsonb
        WHERE id = $1 AND status = 'in_progress'
-       RETURNING roll`,
+       RETURNING roll, quiz_id`,
       [
         row.id,
         safeName,
@@ -513,18 +507,14 @@ async function finalizeAttempt(row, answers, name) {
 
     if (finalized.rowCount > 0) {
       const canonicalRoll = String(finalized.rows[0].roll || "").replace(/\D/g, "").replace(/^0+/, "");
+      const quizId = String(finalized.rows[0].quiz_id || QUIZ_ID);
       await client.query(
-        `INSERT INTO cumulative_scores AS current_score
-           (roll, name, total_score, total_time_seconds, quizzes_completed, last_quiz_at, updated_at)
-         VALUES ($1, $2, $3, $4, 1, NOW(), NOW())
-         ON CONFLICT (roll) DO UPDATE
-         SET name = EXCLUDED.name,
-             total_score = current_score.total_score + EXCLUDED.total_score,
-             total_time_seconds = current_score.total_time_seconds + EXCLUDED.total_time_seconds,
-             quizzes_completed = current_score.quizzes_completed + 1,
-             last_quiz_at = NOW(),
-             updated_at = NOW()`,
-        [canonicalRoll, safeName || "Student", score, elapsedSec]
+        `INSERT INTO quiz_results (quiz_id, roll, name, score, total, time_seconds, submitted_at)
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())
+         ON CONFLICT (quiz_id, roll) DO UPDATE
+         SET name = EXCLUDED.name, score = EXCLUDED.score, total = EXCLUDED.total,
+             time_seconds = EXCLUDED.time_seconds, submitted_at = EXCLUDED.submitted_at`,
+        [quizId, canonicalRoll, safeName || "Student", score, total, elapsedSec]
       );
     }
     await client.query("COMMIT");
@@ -537,7 +527,7 @@ async function finalizeAttempt(row, answers, name) {
 }
 
 function isSubmittedCooldownActive(row) {
-  if (!row || row.status === "in_progress") return false;
+  if (!row || row.status === "in_progress" || row.quiz_id !== QUIZ_ID) return false;
   const submittedAt = row.submitted_at ? new Date(row.submitted_at).getTime() : 0;
   return Date.now() - submittedAt < COOLDOWN_MS;
 }
@@ -608,6 +598,9 @@ app.get("/check-roll/:roll", async (req, res) => {
     if (!row) {
       return res.json({ allowed: true, roll: parsed.roll });
     }
+    if (row.quiz_id !== QUIZ_ID) {
+      return res.json({ allowed: true, roll: parsed.roll });
+    }
     if (row.status === "in_progress") {
       const ids = parseQuestionIds(row.question_ids);
       const applied = applyAwayTime(parseProgress(row.progress), ids, row.deadline_at);
@@ -670,7 +663,7 @@ app.post(
       }
       const row = rows[0];
 
-      if (row && row.status === "in_progress") {
+      if (row && row.status === "in_progress" && row.quiz_id === QUIZ_ID) {
         if (!hasSessionToken(row, requestedSessionToken)) {
           return res.status(403).json({
             error: "This quiz is already open in another session.",
@@ -731,7 +724,8 @@ app.post(
           `UPDATE attempts
            SET roll = $2, name = $3, score = NULL, total = NULL, time_taken = NULL, answers = NULL,
                status = 'in_progress', started_at = $4, deadline_at = $5,
-               session_token = $6, question_ids = $7::jsonb, progress = $8::jsonb, submitted_at = $4
+               session_token = $6, question_ids = $7::jsonb, progress = $8::jsonb, submitted_at = $4,
+               quiz_id = $9
            WHERE id = $1
            RETURNING id, roll, name, status, started_at, deadline_at, question_ids, progress`,
           [
@@ -743,23 +737,25 @@ app.post(
             sessionToken,
             JSON.stringify(ids),
             JSON.stringify(progress),
+            QUIZ_ID,
           ]
         );
         saved = updated.rows[0];
       } else {
         const inserted = await pool.query(
-          `INSERT INTO attempts (roll, name, status, started_at, deadline_at, session_token, question_ids, progress, submitted_at)
-           VALUES ($1, $2, 'in_progress', $3, $4, $5, $6::jsonb, $7::jsonb, $3)
+          `INSERT INTO attempts (roll, name, status, started_at, deadline_at, session_token, question_ids, progress, submitted_at, quiz_id)
+           VALUES ($1, $2, 'in_progress', $3, $4, $5, $6::jsonb, $7::jsonb, $3, $8)
            RETURNING id, roll, name, status, started_at, deadline_at, question_ids, progress`,
-            [
-              safeRoll,
-              safeName,
-              now,
-              deadline,
-              sessionToken,
-              JSON.stringify(ids),
-              JSON.stringify(progress),
-            ]
+          [
+            safeRoll,
+            safeName,
+            now,
+            deadline,
+            sessionToken,
+            JSON.stringify(ids),
+            JSON.stringify(progress),
+            QUIZ_ID,
+          ]
         );
         saved = inserted.rows[0];
       }
@@ -932,12 +928,14 @@ app.get("/leaderboard", async (_req, res) => {
     res.set("Cache-Control", "no-store");
     const { rows } = await pool.query(
       `SELECT ROW_NUMBER() OVER (
-                ORDER BY total_score DESC, total_time_seconds ASC, quizzes_completed DESC, updated_at ASC, name ASC
+                ORDER BY score DESC, time_seconds ASC, submitted_at ASC, name ASC
               )::int AS rank,
-              name, total_score AS score, total_time_seconds AS time_seconds
-       FROM cumulative_scores
-       ORDER BY total_score DESC, total_time_seconds ASC, quizzes_completed DESC, updated_at ASC, name ASC
-       LIMIT 10`
+              name, score, time_seconds
+       FROM quiz_results
+       WHERE quiz_id = $1
+       ORDER BY score DESC, time_seconds ASC, submitted_at ASC, name ASC
+       LIMIT 10`,
+      [QUIZ_ID]
     );
     res.json({ entries: rows });
   } catch (err) {
@@ -1000,19 +998,20 @@ app.post("/admin/questions", requireAdmin, async (req, res) => {
 app.get("/admin/results.csv", requireAdmin, async (_req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT roll, name, score, total, time_taken, submitted_at, answers
+      `SELECT roll, name, quiz_id, score, total, time_taken, submitted_at, answers
        FROM attempts
        WHERE status = 'submitted' OR status IS NULL
        ORDER BY submitted_at ASC`
     );
 
-    const header = ["roll", "name", "score", "total", "time_taken", "submitted_at", "answers"];
+    const header = ["roll", "name", "quiz_id", "score", "total", "time_taken", "submitted_at", "answers"];
     const lines = [header.join(",")];
     for (const row of rows) {
       lines.push(
         [
           csvEscape(row.roll),
           csvEscape(row.name),
+          csvEscape(row.quiz_id),
           csvEscape(row.score),
           csvEscape(row.total),
           csvEscape(row.time_taken),
@@ -1035,7 +1034,7 @@ async function boot() {
   await applySchema();
   await ensureCanonicalRollIndex();
   await seedQuestionsIfEmpty();
-  await seedCumulativeScoresFromExistingAttempts();
+  await seedQuizResultsFromExistingAttempts();
   await refreshQuestionCache();
   cacheTimer = setInterval(() => {
     refreshQuestionCache().catch((err) => console.error("Cache refresh failed:", err));
