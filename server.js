@@ -298,7 +298,8 @@ async function seedQuestionsIfEmpty() {
 
 async function seedCumulativeScoresFromExistingAttempts() {
   await pool.query(
-    `INSERT INTO cumulative_scores (roll, name, total_score, quizzes_completed, last_quiz_at, updated_at)
+    `INSERT INTO cumulative_scores
+       (roll, name, total_score, total_time_seconds, quizzes_completed, last_quiz_at, updated_at)
      SELECT ${ROLL_CANONICAL_SQL},
             COALESCE((ARRAY_AGG(name ORDER BY submitted_at DESC))[1], 'Student'),
             SUM(score)::bigint,
