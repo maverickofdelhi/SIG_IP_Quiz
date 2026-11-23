@@ -155,7 +155,8 @@ async function loadLeaderboard() {
       name.textContent = entry.name || "Student";
       const score = document.createElement("span");
       score.className = "leaderboard-score";
-      score.textContent = `${Number(entry.score) || 0} pts`;
+      const elapsed = Math.max(0, Number(entry.time_seconds) || 0);
+      score.textContent = `${Number(entry.score) || 0} pts · ${formatElapsedTime(elapsed)}`;
       row.append(rankLabel, name, score);
       return row;
     });
@@ -382,6 +383,12 @@ function formatTime(seconds) {
   const m = String(Math.floor(Math.max(0, seconds) / 60)).padStart(2, "0");
   const s = String(Math.max(0, seconds) % 60).padStart(2, "0");
   return `${m}:${s}`;
+}
+
+function formatElapsedTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return minutes ? `${minutes}m ${remainder}s` : `${remainder}s`;
 }
 
 function loadQuestion() {

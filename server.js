@@ -302,13 +302,15 @@ async function seedCumulativeScoresFromExistingAttempts() {
      SELECT ${ROLL_CANONICAL_SQL},
             COALESCE((ARRAY_AGG(name ORDER BY submitted_at DESC))[1], 'Student'),
             SUM(score)::bigint,
+            SUM(COALESCE(NULLIF(regexp_replace(time_taken, '[^0-9]', '', 'g'), '')::bigint, 0))::bigint,
             COUNT(*)::int,
             MAX(submitted_at),
             NOW()
      FROM attempts
      WHERE status = 'submitted' AND score IS NOT NULL
      GROUP BY ${ROLL_CANONICAL_SQL}
-     ON CONFLICT (roll) DO NOTHING`
+    ON CONFLICT (roll) DO UPDATE SET
+      total_time_seconds = EXCLUDED.total_time_seconds`
   );
 }
 
@@ -512,15 +514,16 @@ async function finalizeAttempt(row, answers, name) {
       const canonicalRoll = String(finalized.rows[0].roll || "").replace(/\D/g, "").replace(/^0+/, "");
       await client.query(
         `INSERT INTO cumulative_scores AS current_score
-           (roll, name, total_score, quizzes_completed, last_quiz_at, updated_at)
-         VALUES ($1, $2, $3, 1, NOW(), NOW())
+           (roll, name, total_score, total_time_seconds, quizzes_completed, last_quiz_at, updated_at)
+         VALUES ($1, $2, $3, $4, 1, NOW(), NOW())
          ON CONFLICT (roll) DO UPDATE
          SET name = EXCLUDED.name,
              total_score = current_score.total_score + EXCLUDED.total_score,
+             total_time_seconds = current_score.total_time_seconds + EXCLUDED.total_time_seconds,
              quizzes_completed = current_score.quizzes_completed + 1,
              last_quiz_at = NOW(),
              updated_at = NOW()`,
-        [canonicalRoll, safeName || "Student", score]
+        [canonicalRoll, safeName || "Student", score, elapsedSec]
       );
     }
     await client.query("COMMIT");
@@ -928,11 +931,11 @@ app.get("/leaderboard", async (_req, res) => {
     res.set("Cache-Control", "no-store");
     const { rows } = await pool.query(
       `SELECT ROW_NUMBER() OVER (
-                ORDER BY total_score DESC, quizzes_completed DESC, updated_at ASC, name ASC
+                ORDER BY total_score DESC, total_time_seconds ASC, quizzes_completed DESC, updated_at ASC, name ASC
               )::int AS rank,
-              name, total_score AS score
+              name, total_score AS score, total_time_seconds AS time_seconds
        FROM cumulative_scores
-       ORDER BY total_score DESC, quizzes_completed DESC, updated_at ASC, name ASC
+       ORDER BY total_score DESC, total_time_seconds ASC, quizzes_completed DESC, updated_at ASC, name ASC
        LIMIT 10`
     );
     res.json({ entries: rows });

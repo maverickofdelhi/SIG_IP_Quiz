@@ -33,10 +33,13 @@ CREATE TABLE IF NOT EXISTS cumulative_scores (
   roll TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   total_score BIGINT NOT NULL DEFAULT 0,
+  total_time_seconds BIGINT NOT NULL DEFAULT 0,
   quizzes_completed INT NOT NULL DEFAULT 0,
   last_quiz_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE cumulative_scores ADD COLUMN IF NOT EXISTS total_time_seconds BIGINT NOT NULL DEFAULT 0;
 
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'submitted';
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
