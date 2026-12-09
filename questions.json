@@ -1,82 +1,162 @@
 [
   {
-    "question": "What is the main purpose of diversification in an investment portfolio?",
-    "A": "To maximize taxes",
-    "B": "To reduce investment risk",
-    "C": "To guarantee profits",
-    "D": "To eliminate market fluctuations",
+    "question": "A bond has a face value of ₹1,000 and a 9% coupon, but it sells in the market for ₹1,050. Its yield to maturity is:",
+    "A": "Below 9%",
+    "B": "Exactly 9%",
+    "C": "Above 9%",
+    "D": "Zero",
+    "correct": "A"
+  },
+  {
+    "question": "A company's contribution is ₹60 lakh and its operating profit (EBIT) is ₹20 lakh. If its sales rise 10%, its EBIT will rise by:",
+    "A": "10%",
+    "B": "30%",
+    "C": "20%",
+    "D": "60%",
     "correct": "B"
   },
   {
-    "question": "What does asset allocation refer to?",
-    "A": "Choosing only the best-performing stock",
-    "B": "Dividing investments among different asset classes",
-    "C": "Selling all investments at year-end",
-    "D": "Borrowing money to invest",
-    "correct": "B"
+    "question": "A hospital chain with branches in four Indian cities needs money to expand. Indian banks quote 10% interest. A foreign bank offers a five-year US dollar loan at a fixed rate of just 5%. The CFO takes it and is praised in the newspapers for halving the interest cost. All of the chain's patients are Indian and pay in rupees. Over the next two years, the hospitals are full, patients pay on time, and the interest rate stays at 5%. But the rupee falls sharply against the dollar, and the chain struggles to make its repayments. Which risk did the CFO ignore?",
+    "A": "Credit risk",
+    "B": "Business risk",
+    "C": "Interest rate risk",
+    "D": "Currency risk",
+    "correct": "D"
   },
   {
-    "question": "Which portfolio would generally have the highest level of risk?",
-    "A": "80% government bonds, 20% cash",
-    "B": "60% bonds, 40% large-cap stocks",
-    "C": "90% stocks, 10% bonds",
-    "D": "100% treasury securities",
+    "question": "You own a share and fear a short-term fall, but you don't want to sell it. What should you do?",
+    "A": "Buy a call option",
+    "B": "Sell a put option",
+    "C": "Buy a put option",
+    "D": "Buy more on futures",
     "correct": "C"
   },
   {
-    "question": "What is portfolio rebalancing?",
-    "A": "Closing an investment account",
-    "B": "Adjusting portfolio holdings back toward the desired asset allocation",
-    "C": "Investing only in new companies",
-    "D": "Converting all investments into cash",
+    "question": "You put half your money in a share with a beta of 1.4 and the other half in risk-free T-bills. Your portfolio's beta is:",
+    "A": "0.7",
+    "B": "1.2",
+    "C": "1.4",
+    "D": "0.9",
+    "correct": "A"
+  },
+  {
+    "question": "A company funds a project entirely from its own past profits. What is the cost of these funds?",
+    "A": "Zero",
+    "B": "The cost of equity",
+    "C": "The cost of debt",
+    "D": "The dividend rate",
     "correct": "B"
   },
   {
-    "question": "If two assets in a portfolio have a correlation of -1, what does this indicate?",
-    "A": "They always move in the same direction",
-    "B": "They have no relationship",
-    "C": "They tend to move in opposite directions",
-    "D": "Both assets have identical returns",
+    "question": "Two banks merge. They close branches on the same streets and combine their IT systems, but gain no new customers. The resulting rise in profit comes from:",
+    "A": "Revenue synergy",
+    "B": "Financial synergy",
+    "C": "Cost synergy",
+    "D": "Tax synergy",
     "correct": "C"
   },
   {
-    "question": "What is the primary benefit of holding a portfolio containing stocks, bonds, and real estate?",
-    "A": "Guaranteed returns",
-    "B": "Greater diversification across asset classes",
-    "C": "Elimination of inflation",
-    "D": "Elimination of all investment risk",
+    "question": "A fast-growing startup is still making losses. Which multiple is most useful to value it?",
+    "A": "P/E",
+    "B": "Dividend yield",
+    "C": "EV/EBITDA",
+    "D": "EV/Sales",
+    "correct": "D"
+  },
+  {
+    "question": "Funds F and G both expect to earn 12%. F's standard deviation is 10% and G's is 20%. A risk-averse investor should choose:",
+    "A": "Fund F",
+    "B": "Fund G",
+    "C": "Either one",
+    "D": "Neither",
+    "correct": "A"
+  },
+  {
+    "question": "At the annual investors' meet, the manager of a small-cap fund proudly announces an 18% return for the year. He points out that fixed deposits gave only 7%, gold gave 12% and the Nifty 50 gave 14%. The audience claps. The slides show photos of his team's awards and their new office. He then asks investors to accept a higher fee for this 'outstanding performance'. A student at the back checks her phone and finds that the small-cap index, which holds similar shares with similar risk, rose 24% in the same year. She raises her hand. How should his performance be judged?",
+    "A": "Good, he beat the Nifty 50",
+    "B": "Poor, he trailed his own benchmark",
+    "C": "Good, he beat gold and FDs",
+    "D": "Average, he matched the market",
     "correct": "B"
   },
   {
-    "question": "A portfolio has an expected return of 10% and a standard deviation of 15%. What does the standard deviation primarily measure?",
-    "A": "Portfolio income",
-    "B": "Portfolio volatility or risk",
-    "C": "Dividend yield",
-    "D": "Tax liability",
+    "question": "A company's current ratio is a healthy 3, but its quick ratio is only 0.5. Where is most of its money stuck?",
+    "A": "Cash",
+    "B": "Receivables",
+    "C": "Inventory",
+    "D": "Machinery",
+    "correct": "C"
+  },
+  {
+    "question": "A company takes 40 days to sell its stock and 30 days to collect from customers. It pays its suppliers in 25 days. Its cash conversion cycle is:",
+    "A": "95 days",
+    "B": "45 days",
+    "C": "35 days",
+    "D": "15 days",
     "correct": "B"
   },
   {
-    "question": "An investor holds 20 different stocks, but 80% of the portfolio is invested in one company. What is the main concern?",
-    "A": "Excessive diversification",
-    "B": "Concentration risk",
-    "C": "Currency risk",
-    "D": "Interest-rate risk",
+    "question": "An investment bank is advising four companies, each of which wants to borrow ₹500 crore. The first is a biotech startup whose only drug is still being tested. The second is a fashion brand whose sales swing wildly with every season's trends. The third is a film studio that had two blockbusters and five flops last year. The fourth is a power transmission company that owns towers and lines across six states, and earns a fixed fee under 25-year government contracts. All four have the same profit this year and no existing debt. Which one can safely carry the most debt?",
+    "A": "The biotech startup",
+    "B": "The fashion brand",
+    "C": "The film studio",
+    "D": "The power transmission company",
+    "correct": "D"
+  },
+  {
+    "question": "After five winning stock picks in a rising market, Rahul believes he cannot go wrong and puts all his savings into one share. Which bias is this?",
+    "A": "Herd mentality",
+    "B": "Overconfidence",
+    "C": "Anchoring",
+    "D": "Loss aversion",
     "correct": "B"
   },
   {
-    "question": "Which investor is generally most suited to a portfolio with a higher allocation to equities?",
-    "A": "An investor needing the money next month",
-    "B": "An investor with a long investment horizon and higher risk tolerance",
-    "C": "An investor unwilling to accept any volatility",
-    "D": "An investor with no emergency savings",
-    "correct": "B"
+    "question": "A popular IPO gets far more retail applications than it has shares. How are retail investors usually allotted shares in India?",
+    "A": "First come, first served",
+    "B": "To the largest applicants",
+    "C": "By lottery, one lot per winner",
+    "D": "To the oldest demat accounts",
+    "correct": "C"
   },
   {
-    "question": "What is the Sharpe ratio commonly used to evaluate?",
-    "A": "A company's total debt",
-    "B": "Portfolio return relative to the risk taken",
-    "C": "The number of stocks in a portfolio",
-    "D": "The tax rate on investments",
-    "correct": "B"
+    "question": "In the DCF valuation of a growing company, which part usually makes up most of its value?",
+    "A": "The first year's cash flow",
+    "B": "Cash in the bank",
+    "C": "Tax savings",
+    "D": "The terminal value",
+    "correct": "D"
+  },
+  {
+    "question": "An analyst forecasts a company's free cash flow to the firm (FCFF), before any payment to lenders. Which rate should she use to discount it?",
+    "A": "WACC",
+    "B": "Cost of equity",
+    "C": "Cost of debt",
+    "D": "Risk-free rate",
+    "correct": "A"
+  },
+  {
+    "question": "A project costs ₹100 lakh today and returns a single ₹121 lakh after two years. At a 10% cost of capital, its NPV is:",
+    "A": "₹21 lakh",
+    "B": "₹10 lakh",
+    "C": "Zero",
+    "D": "-₹10 lakh",
+    "correct": "C"
+  },
+  {
+    "question": "The RBI cuts the repo rate. A bank's home loans are linked to the repo rate, but its deposits are mostly fixed-rate FDs. In the short run, its profit margin will:",
+    "A": "Widen",
+    "B": "Stay the same",
+    "C": "Double",
+    "D": "Shrink",
+    "correct": "D"
+  },
+  {
+    "question": "A furniture company is deciding whether to start making office chairs. It plans to use a warehouse that it already owns and that is lying empty. 'The warehouse is free, so we need not include it,' says the project manager. Last year, the company paid a consultant ₹10 lakh to study the market, and that money cannot be recovered. A courier firm has just offered to rent the same warehouse for ₹30 lakh a year. The manager's calculations include the machines, wages, raw materials and taxes, but nothing else. What has he wrongly left out?",
+    "A": "The consultant's fee",
+    "B": "The warehouse's original cost",
+    "C": "The rent it could have earned",
+    "D": "Last year's profit",
+    "correct": "C"
   }
 ]
