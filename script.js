@@ -89,7 +89,7 @@ function quizDurationLabel(questionCount) {
 function wakeApi() {
   fetch(`${BASE_URL}/health`).then((response) => response.json()).then((data) => {
     if (data.questionsCached) {
-      const count = Math.min(10, Number(data.questionsCached));
+      const count = Number(data.questionsCached);
       const instruction = document.getElementById("instruction-questions");
       if (instruction) instruction.textContent = String(count);
       const timing = document.getElementById("instruction-time");

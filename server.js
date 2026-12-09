@@ -16,7 +16,7 @@ const IS_VERCEL = Boolean(process.env.VERCEL);
 const COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const CACHE_REFRESH_MS = 5 * 60 * 1000;
 const QUESTION_SECONDS = 30;
-const QUIZ_SIZE = 10;
+const QUIZ_SIZE = 20;
 const QUIZ_ID = String(process.env.QUIZ_ID || "").trim() || "quiz-2";
 // Event schedule uses India Standard Time; set these env vars to override it.
 const QUIZ_OPENS_AT = new Date(process.env.QUIZ_OPENS_AT || "2026-12-10T14:00:00+05:30");

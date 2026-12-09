@@ -2,6 +2,9 @@
 
 Timed quiz application for SIP-IP.
 
+The quiz uses all 20 questions in the Finance Set D bank, with 30 seconds per
+question and a 10-minute total attempt limit.
+
 ## Run locally
 
 1. Install Node.js 18 or newer.
