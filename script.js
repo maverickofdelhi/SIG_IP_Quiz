@@ -99,6 +99,8 @@ function wakeApi() {
 }
 
 wakeApi();
+refreshQuizAvailability();
+setInterval(refreshQuizAvailability, 30000);
 loadLeaderboard();
 setInterval(() => {
   const disclosure = document.getElementById("leaderboard-disclosure");
@@ -112,6 +114,28 @@ document.addEventListener("visibilitychange", () => {
 document.getElementById("leaderboard-disclosure").addEventListener("toggle", (event) => {
   if (event.currentTarget.open) loadLeaderboard();
 });
+
+async function refreshQuizAvailability() {
+  const label = document.getElementById("schedule-status");
+  const startButton = document.getElementById("start-btn");
+  try {
+    const response = await fetch(`${BASE_URL}/quiz-status`, { cache: "no-store" });
+    if (!response.ok) throw new Error("status unavailable");
+    const status = await response.json();
+    if (status.state === "upcoming") {
+      label.textContent = "The quiz opens 10 December 2026 at 2:00 PM IST.";
+      startButton.disabled = true;
+    } else if (status.state === "closed") {
+      label.textContent = "The quiz closed at 7:00 PM IST on 10 December 2026.";
+      startButton.disabled = true;
+    } else {
+      label.textContent = "The quiz is open until 7:00 PM IST.";
+      startButton.disabled = false;
+    }
+  } catch {
+    label.textContent = "Quiz hours: 10 December 2026, 2:00–7:00 PM IST.";
+  }
+}
 
 async function loadLeaderboard() {
   if (leaderboardRequestInFlight) return;

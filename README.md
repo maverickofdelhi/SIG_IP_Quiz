@@ -11,6 +11,12 @@ Timed quiz application for SIP-IP.
 4. Run `npm ci`.
 5. Run `npm start`, then open `http://localhost:5000`.
 
+The quiz is scheduled to open on 10 December 2026 at 2:00 PM IST and close at
+7:00 PM IST. The server enforces this window, and attempts started near closing
+are automatically timed out at 7:00 PM. To change the schedule, set
+`QUIZ_OPENS_AT` and `QUIZ_CLOSES_AT` to ISO timestamps with an explicit UTC
+offset, for example `2026-12-10T14:00:00+05:30`.
+
 The server applies `db/schema.sql`, seeds an empty database from `questions.json`,
 and serves the quiz page and its assets. The answer key is not served as a public
 static directory. Leaderboards are isolated by `QUIZ_ID` and show one score per

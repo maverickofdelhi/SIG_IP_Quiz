@@ -18,6 +18,9 @@ const CACHE_REFRESH_MS = 5 * 60 * 1000;
 const QUESTION_SECONDS = 30;
 const QUIZ_SIZE = 10;
 const QUIZ_ID = String(process.env.QUIZ_ID || "").trim() || "quiz-2";
+// Event schedule uses India Standard Time; set these env vars to override it.
+const QUIZ_OPENS_AT = new Date(process.env.QUIZ_OPENS_AT || "2026-12-10T14:00:00+05:30");
+const QUIZ_CLOSES_AT = new Date(process.env.QUIZ_CLOSES_AT || "2026-12-10T19:00:00+05:30");
 const ALREADY_ATTEMPTED =
   "This roll number has already attempted the quiz. You can try again after 24 hours.";
 const ROLL_TWO_DIGIT_PREFIXES = ["20", "19", "34", "35"];
@@ -587,6 +590,17 @@ app.get("/health", async (_req, res) => {
   }
 });
 
+function quizAvailability(now = Date.now()) {
+  if (now < QUIZ_OPENS_AT.getTime()) return { open: false, state: "upcoming", opensAt: QUIZ_OPENS_AT.toISOString(), closesAt: QUIZ_CLOSES_AT.toISOString() };
+  if (now >= QUIZ_CLOSES_AT.getTime()) return { open: false, state: "closed", opensAt: QUIZ_OPENS_AT.toISOString(), closesAt: QUIZ_CLOSES_AT.toISOString() };
+  return { open: true, state: "open", opensAt: QUIZ_OPENS_AT.toISOString(), closesAt: QUIZ_CLOSES_AT.toISOString() };
+}
+
+app.get("/quiz-status", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(quizAvailability());
+});
+
 app.get("/check-roll/:roll", async (req, res) => {
   try {
     const parsed = normalizeRoll(req.params.roll);
@@ -632,6 +646,13 @@ app.post(
   "/start-quiz",
   [body("name").trim(), body("roll").trim().notEmpty()],
   async (req, res) => {
+    const availability = quizAvailability();
+    if (!availability.open) {
+      const message = availability.state === "upcoming"
+        ? "The quiz has not opened yet. It opens on 10 December 2026 at 2:00 PM IST."
+        : "The quiz is closed. It was open until 7:00 PM IST on 10 December 2026.";
+      return res.status(403).json({ error: message, availability });
+    }
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({ error: "Name and roll are required." });
@@ -707,7 +728,8 @@ app.post(
         return res.status(503).json({ error: "No questions available" });
       }
       const now = new Date();
-      const deadline = new Date(now.getTime() + ids.length * QUESTION_SECONDS * 1000);
+      const naturalDeadline = now.getTime() + ids.length * QUESTION_SECONDS * 1000;
+      const deadline = new Date(Math.min(naturalDeadline, QUIZ_CLOSES_AT.getTime()));
       // Reuse the client-generated token so a retry after a lost response resumes
       // the attempt created by the first request instead of opening a second one.
       const sessionToken = requestedSessionToken || createSessionToken();
@@ -765,7 +787,7 @@ app.post(
           currentIdx: 0,
           answers: progress.answers,
           questionSecondsLeft: QUESTION_SECONDS,
-          quizSecondsLeft: ids.length * QUESTION_SECONDS,
+          quizSecondsLeft: Math.max(0, Math.floor((deadline.getTime() - now.getTime()) / 1000)),
           sessionToken,
           resumed: false,
         })
