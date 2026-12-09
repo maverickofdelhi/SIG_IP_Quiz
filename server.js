@@ -21,6 +21,9 @@ const QUIZ_ID = String(process.env.QUIZ_ID || "").trim() || "quiz-2";
 // Event schedule uses India Standard Time; set these env vars to override it.
 const QUIZ_OPENS_AT = new Date(process.env.QUIZ_OPENS_AT || "2026-12-10T14:00:00+05:30");
 const QUIZ_CLOSES_AT = new Date(process.env.QUIZ_CLOSES_AT || "2026-12-10T19:00:00+05:30");
+if (!Number.isFinite(QUIZ_OPENS_AT.getTime()) || !Number.isFinite(QUIZ_CLOSES_AT.getTime()) || QUIZ_CLOSES_AT <= QUIZ_OPENS_AT) {
+  throw new Error("QUIZ_OPENS_AT and QUIZ_CLOSES_AT must be valid ISO timestamps, with closing after opening.");
+}
 const ALREADY_ATTEMPTED =
   "This roll number has already attempted the quiz. You can try again after 24 hours.";
 const ROLL_TWO_DIGIT_PREFIXES = ["20", "19", "34", "35"];
@@ -796,7 +799,7 @@ app.post(
       if (err && err.code === "23505") {
         try {
           const raced = (await findAttemptsByRoll(parsed))[0];
-          if (raced && raced.status === "in_progress") {
+          if (raced && raced.status === "in_progress" && raced.quiz_id === QUIZ_ID && hasSessionToken(raced, requestedSessionToken)) {
             const ids = parseQuestionIds(raced.question_ids);
             const applied = applyAwayTime(parseProgress(raced.progress), ids, raced.deadline_at);
             if (!applied.timedOut) {

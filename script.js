@@ -130,7 +130,7 @@ async function refreshQuizAvailability() {
       startButton.disabled = true;
     } else {
       label.textContent = "The quiz is open until 7:00 PM IST.";
-      startButton.disabled = false;
+      startButton.disabled = startInFlight;
     }
   } catch {
     label.textContent = "Quiz hours: 10 December 2026, 2:00–7:00 PM IST.";
