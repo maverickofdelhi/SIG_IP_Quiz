@@ -19,8 +19,8 @@ const QUESTION_SECONDS = 30;
 const QUIZ_SIZE = 20;
 const QUIZ_ID = String(process.env.QUIZ_ID || "").trim() || "quiz-2";
 // Event schedule uses India Standard Time; set these env vars to override it.
-const QUIZ_OPENS_AT = new Date(process.env.QUIZ_OPENS_AT || "2026-12-10T14:00:00+05:30");
-const QUIZ_CLOSES_AT = new Date(process.env.QUIZ_CLOSES_AT || "2026-12-10T19:00:00+05:30");
+const QUIZ_OPENS_AT = new Date(process.env.QUIZ_OPENS_AT || "2026-12-11T14:00:00+05:30");
+const QUIZ_CLOSES_AT = new Date(process.env.QUIZ_CLOSES_AT || "2026-12-11T19:00:00+05:30");
 if (!Number.isFinite(QUIZ_OPENS_AT.getTime()) || !Number.isFinite(QUIZ_CLOSES_AT.getTime()) || QUIZ_CLOSES_AT <= QUIZ_OPENS_AT) {
   throw new Error("QUIZ_OPENS_AT and QUIZ_CLOSES_AT must be valid ISO timestamps, with closing after opening.");
 }
@@ -652,8 +652,8 @@ app.post(
     const availability = quizAvailability();
     if (!availability.open) {
       const message = availability.state === "upcoming"
-        ? "The quiz has not opened yet. It opens on 10 December 2026 at 2:00 PM IST."
-        : "The quiz is closed. It was open until 7:00 PM IST on 10 December 2026.";
+        ? "The quiz has not opened yet. It opens on 11 December 2026 at 2:00 PM IST."
+        : "The quiz is closed. It was open until 7:00 PM IST on 11 December 2026.";
       return res.status(403).json({ error: message, availability });
     }
     const errors = validationResult(req);
