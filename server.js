@@ -24,6 +24,9 @@ const QUIZ_CLOSES_AT = new Date(process.env.QUIZ_CLOSES_AT || "2026-12-11T19:00:
 if (!Number.isFinite(QUIZ_OPENS_AT.getTime()) || !Number.isFinite(QUIZ_CLOSES_AT.getTime()) || QUIZ_CLOSES_AT <= QUIZ_OPENS_AT) {
   throw new Error("QUIZ_OPENS_AT and QUIZ_CLOSES_AT must be valid ISO timestamps, with closing after opening.");
 }
+// Temporary testing window; it expires automatically before the scheduled event.
+const QUIZ_TEST_OPENS_AT = new Date("2026-12-10T20:00:00+05:30");
+const QUIZ_TEST_CLOSES_AT = new Date("2026-12-10T21:15:00+05:30");
 const ALREADY_ATTEMPTED =
   "This roll number has already attempted the quiz. You can try again after 24 hours.";
 const ROLL_TWO_DIGIT_PREFIXES = ["20", "19", "34", "35"];
@@ -594,9 +597,20 @@ app.get("/health", async (_req, res) => {
 });
 
 function quizAvailability(now = Date.now()) {
-  if (now < QUIZ_OPENS_AT.getTime()) return { open: false, state: "upcoming", opensAt: QUIZ_OPENS_AT.toISOString(), closesAt: QUIZ_CLOSES_AT.toISOString() };
-  if (now >= QUIZ_CLOSES_AT.getTime()) return { open: false, state: "closed", opensAt: QUIZ_OPENS_AT.toISOString(), closesAt: QUIZ_CLOSES_AT.toISOString() };
-  return { open: true, state: "open", opensAt: QUIZ_OPENS_AT.toISOString(), closesAt: QUIZ_CLOSES_AT.toISOString() };
+  const windows = [
+    { opensAt: QUIZ_TEST_OPENS_AT, closesAt: QUIZ_TEST_CLOSES_AT },
+    { opensAt: QUIZ_OPENS_AT, closesAt: QUIZ_CLOSES_AT },
+  ].sort((a, b) => a.opensAt - b.opensAt);
+  const activeWindow = windows.find((window) => now >= window.opensAt.getTime() && now < window.closesAt.getTime());
+  if (activeWindow) {
+    return { open: true, state: "open", opensAt: activeWindow.opensAt.toISOString(), closesAt: activeWindow.closesAt.toISOString() };
+  }
+  const nextWindow = windows.find((window) => now < window.opensAt.getTime());
+  if (nextWindow) {
+    return { open: false, state: "upcoming", opensAt: nextWindow.opensAt.toISOString(), closesAt: nextWindow.closesAt.toISOString() };
+  }
+  const lastWindow = windows[windows.length - 1];
+  return { open: false, state: "closed", opensAt: lastWindow.opensAt.toISOString(), closesAt: lastWindow.closesAt.toISOString() };
 }
 
 app.get("/quiz-status", (_req, res) => {
@@ -651,9 +665,12 @@ app.post(
   async (req, res) => {
     const availability = quizAvailability();
     if (!availability.open) {
+      const opensAtLabel = availability.opensAt
+        ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(availability.opensAt))
+        : "the scheduled time";
       const message = availability.state === "upcoming"
-        ? "The quiz has not opened yet. It opens on 11 December 2026 at 2:00 PM IST."
-        : "The quiz is closed. It was open until 7:00 PM IST on 11 December 2026.";
+        ? `The quiz has not opened yet. It opens on ${opensAtLabel} IST.`
+        : "The quiz is closed.";
       return res.status(403).json({ error: message, availability });
     }
     const errors = validationResult(req);
@@ -731,8 +748,13 @@ app.post(
         return res.status(503).json({ error: "No questions available" });
       }
       const now = new Date();
+      const startWindow = quizAvailability(now.getTime());
+      if (!startWindow.open) {
+        return res.status(403).json({ error: "The quiz is closed or its testing window has ended.", availability: startWindow });
+      }
       const naturalDeadline = now.getTime() + ids.length * QUESTION_SECONDS * 1000;
-      const deadline = new Date(Math.min(naturalDeadline, QUIZ_CLOSES_AT.getTime()));
+      const windowClose = new Date(startWindow.closesAt).getTime();
+      const deadline = new Date(Math.min(naturalDeadline, windowClose));
       // Reuse the client-generated token so a retry after a lost response resumes
       // the attempt created by the first request instead of opening a second one.
       const sessionToken = requestedSessionToken || createSessionToken();

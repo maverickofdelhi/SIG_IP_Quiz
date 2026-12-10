@@ -123,18 +123,29 @@ async function refreshQuizAvailability() {
     if (!response.ok) throw new Error("status unavailable");
     const status = await response.json();
     if (status.state === "upcoming") {
-      label.textContent = "The quiz opens 11 December 2026 at 2:00 PM IST.";
+      label.textContent = `The quiz opens ${formatScheduleTime(status.opensAt)}.`;
       startButton.disabled = true;
     } else if (status.state === "closed") {
-      label.textContent = "The quiz closed at 7:00 PM IST on 11 December 2026.";
+      label.textContent = "The quiz is closed.";
       startButton.disabled = true;
     } else {
-      label.textContent = "The quiz is open until 7:00 PM IST.";
+      label.textContent = `The quiz is open until ${formatScheduleTime(status.closesAt)}.`;
       startButton.disabled = startInFlight;
     }
   } catch {
-    label.textContent = "Quiz hours: 11 December 2026, 2:00–7:00 PM IST.";
+    label.textContent = "Quiz availability could not be checked. Please refresh in a moment.";
   }
+}
+
+function formatScheduleTime(value) {
+  return `${new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value))} IST`;
 }
 
 async function loadLeaderboard() {
