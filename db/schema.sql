@@ -41,6 +41,40 @@ CREATE TABLE IF NOT EXISTS quiz_results (
   PRIMARY KEY (quiz_id, roll)
 );
 
+-- Keeps a deliberate leaderboard reset from being undone by the legacy-attempt backfill.
+CREATE TABLE IF NOT EXISTS leaderboard_settings (
+  id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  reset_at TIMESTAMPTZ
+);
+
+CREATE OR REPLACE FUNCTION block_pre_reset_leaderboard_rows()
+RETURNS trigger AS $$
+BEGIN
+  IF NEW.submitted_at < COALESCE(
+    (SELECT reset_at FROM leaderboard_settings WHERE id = 1),
+    '-infinity'::timestamptz
+  ) THEN
+    RETURN NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'leaderboard_reset_guard'
+      AND tgrelid = 'quiz_results'::regclass
+      AND NOT tgisinternal
+  ) THEN
+    CREATE TRIGGER leaderboard_reset_guard
+    BEFORE INSERT OR UPDATE ON quiz_results
+    FOR EACH ROW EXECUTE FUNCTION block_pre_reset_leaderboard_rows();
+  END IF;
+END;
+$$;
+
 CREATE TABLE IF NOT EXISTS cumulative_scores (
   roll TEXT PRIMARY KEY,
   name TEXT NOT NULL,

@@ -19,14 +19,11 @@ const QUESTION_SECONDS = 30;
 const QUIZ_SIZE = 20;
 const QUIZ_ID = String(process.env.QUIZ_ID || "").trim() || "quiz-2";
 // Event schedule uses India Standard Time; set these env vars to override it.
-const QUIZ_OPENS_AT = new Date(process.env.QUIZ_OPENS_AT || "2026-12-11T14:00:00+05:30");
+const QUIZ_OPENS_AT = new Date(process.env.QUIZ_OPENS_AT || "2026-12-11T09:00:00+05:30");
 const QUIZ_CLOSES_AT = new Date(process.env.QUIZ_CLOSES_AT || "2026-12-11T19:00:00+05:30");
 if (!Number.isFinite(QUIZ_OPENS_AT.getTime()) || !Number.isFinite(QUIZ_CLOSES_AT.getTime()) || QUIZ_CLOSES_AT <= QUIZ_OPENS_AT) {
   throw new Error("QUIZ_OPENS_AT and QUIZ_CLOSES_AT must be valid ISO timestamps, with closing after opening.");
 }
-// Temporary testing window; it expires automatically before the scheduled event.
-const QUIZ_TEST_OPENS_AT = new Date("2026-12-10T20:00:00+05:30");
-const QUIZ_TEST_CLOSES_AT = new Date("2026-12-10T21:15:00+05:30");
 const ALREADY_ATTEMPTED =
   "This roll number has already attempted the quiz. You can try again after 24 hours.";
 const ROLL_TWO_DIGIT_PREFIXES = ["20", "19", "34", "35"];
@@ -314,6 +311,10 @@ async function seedQuizResultsFromExistingAttempts() {
             submitted_at
      FROM attempts
      WHERE status = 'submitted' AND score IS NOT NULL
+       AND submitted_at >= COALESCE(
+         (SELECT reset_at FROM leaderboard_settings WHERE id = 1),
+         '-infinity'::timestamptz
+       )
      ON CONFLICT (quiz_id, roll) DO NOTHING`
   );
 }
@@ -597,10 +598,7 @@ app.get("/health", async (_req, res) => {
 });
 
 function quizAvailability(now = Date.now()) {
-  const windows = [
-    { opensAt: QUIZ_TEST_OPENS_AT, closesAt: QUIZ_TEST_CLOSES_AT },
-    { opensAt: QUIZ_OPENS_AT, closesAt: QUIZ_CLOSES_AT },
-  ].sort((a, b) => a.opensAt - b.opensAt);
+  const windows = [{ opensAt: QUIZ_OPENS_AT, closesAt: QUIZ_CLOSES_AT }];
   const activeWindow = windows.find((window) => now >= window.opensAt.getTime() && now < window.closesAt.getTime());
   if (activeWindow) {
     return { open: true, state: "open", opensAt: activeWindow.opensAt.toISOString(), closesAt: activeWindow.closesAt.toISOString() };
